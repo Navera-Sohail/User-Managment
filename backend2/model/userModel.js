@@ -7,7 +7,7 @@ const createUserModel = (sequelize) => {
       autoIncrement: true,
       primaryKey: true,
     },
-    firstName: {
+    username: {
       type: DataTypes.STRING,
       allowNull: false,
       unique: true,
