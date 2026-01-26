@@ -2,6 +2,9 @@ import express from "express";
 const app = express();
 app.use(express.json());
 
+import cookieParser from "cookie-parser";
+app.use(cookieParser());
+
 import dotenv from "dotenv";
 dotenv.config();
 

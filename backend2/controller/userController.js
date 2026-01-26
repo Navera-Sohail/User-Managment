@@ -1,5 +1,7 @@
+import { generateAccesstoken, generateRefreshtoken } from "../auth/auth.js";
 import { User } from "../db/dbconnection.js";
 import bcryptjs from "bcryptjs";
+import jwt from "jsonwebtoken";
 export const RegisterController = async (req, res) => {
   console.log(req.body);
   console.log("BODY:", req.body);
@@ -13,7 +15,13 @@ export const RegisterController = async (req, res) => {
       ...req.body,
       password: hashedPassword,
     });
-    return res.status(201).json(user);
+    return res.status(201).json({
+      message: "User signup",
+      userData: {
+        username,
+        email,
+      },
+    });
   }
 };
 
@@ -26,10 +34,77 @@ export const loginController = async (req, res) => {
       if (!isValid) {
         return res.status(401).json("credential invalid");
       }
-      return res.status(200).json(exist);
+      console.log(exist.dataValues);
+
+      const accessToken = await generateAccesstoken(exist.dataValues);
+      const refreshToken = await generateRefreshtoken(exist.dataValues);
+      exist.update({ refreshToken: refreshToken });
+      res.cookie("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: true,
+      });
+      return res.status(200).json({
+        message: "user logged in",
+        userData: {
+          username: exist.dataValues.username,
+          accessToken: accessToken,
+          refreshToken: refreshToken,
+        },
+      });
+    } else {
+      return res.status(404).json("user not exist");
     }
   } catch (e) {
     console.log("error sweetie");
     res.status(500).json("internal error");
   }
+};
+export const refreshController = async (req, res) => {
+  const refreshtoken = req.cookies.refreshToken;
+  try {
+    if (!refreshtoken) {
+      return res.status(403).json("token is empty");
+    }
+    const user = await User.findOne({ where: { refreshToken: refreshtoken } });
+    jwt.verify(refreshtoken, "efgh", async (error, decoded) => {
+      if (error) {
+        return res.status(403).json("invalid token");
+      }
+      const token = await generateAccesstoken(user.dataValues);
+      return res.status(200).json({ accessToken: token });
+    });
+  } catch (err) {
+    return res.status(500).json("internal error");
+  }
+};
+
+export const logoutController = async (req, res) => {
+  const refreshtoken = req.cookies.refreshToken;
+  if (!refreshtoken) {
+    return res.status(403).json("token is empty");
+  }
+  const user = await User.findOne({ where: { refreshToken: refreshtoken } });
+  if (user != null) {
+    user.update({ refreshToken: null });
+  }
+  res.clearCookie("refreshToken");
+  return res.status(200).json("logout");
+};
+
+export const profileController = async (req, res) => {
+  return res.json("Dashboard");
+};
+
+export const authenticateToken = async (req, res, next) => {
+  const token = req.headers.authorization?.split(" ")[1];
+  if (!token) {
+    return res.status(401).json("Invalid token");
+  }
+  jwt.verify(token, "abcd", async (error, decoded) => {
+    if (error) {
+      return res.status(403).json("Token expired");
+    }
+  });
+
+  next();
 };
