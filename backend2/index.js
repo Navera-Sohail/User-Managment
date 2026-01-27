@@ -16,7 +16,12 @@ app.use("/api", router);
 
 const port = 5000;
 
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:3000",
+    credentials: true,
+  }),
+);
 
 DBconnection(process.env.DB_NAME, process.env.DB_USER, process.env.DB_PASSWORD);
 
