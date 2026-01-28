@@ -26,11 +26,18 @@ export const RegisterController = async (req, res) => {
 };
 
 export const loginController = async (req, res) => {
-  const { username, password, email } = req.body;
+  if (!req.body) {
+    return res.status(400).json("Request body is missing");
+  }
+  const { username, password } = req.body;
+
+  if (!username || !password) {
+    return res.status(400).json("username or password missing");
+  }
   try {
     const exist = await User.findOne({ where: { username: username } });
     if (exist != null) {
-      const isValid = bcryptjs.compare(password, exist.password);
+      const isValid = await bcryptjs.compare(password, exist.password);
       if (!isValid) {
         return res.status(401).json("credential invalid");
       }

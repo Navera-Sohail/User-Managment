@@ -1,20 +1,16 @@
 import express from "express";
-const app = express();
-app.use(express.json());
-
-import cookieParser from "cookie-parser";
-app.use(cookieParser());
-
 import dotenv from "dotenv";
-dotenv.config();
+import cors from "cors";
+import cookieParser from "cookie-parser";
 
+import router from "./route/routes.js";
 import { DBconnection } from "./db/dbconnection.js";
 
-import cors from "cors";
-import router from "./route/routes.js";
-app.use("/api", router);
+dotenv.config();
 
-const port = 5000;
+const app = express();
+app.use(express.json());
+app.use(cookieParser());
 
 app.use(
   cors({
@@ -22,6 +18,10 @@ app.use(
     credentials: true,
   }),
 );
+
+app.use("/api", router);
+
+const port = 5000;
 
 DBconnection(process.env.DB_NAME, process.env.DB_USER, process.env.DB_PASSWORD);
 

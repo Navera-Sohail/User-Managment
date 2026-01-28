@@ -15,4 +15,5 @@ router.post("/login", loginController);
 router.post("/refreshToken", refreshController);
 router.post("/logout", logoutController);
 router.post("/profile", authenticateToken, profileController);
+
 export default router;
