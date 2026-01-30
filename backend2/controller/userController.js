@@ -115,3 +115,51 @@ export const authenticateToken = async (req, res, next) => {
 
   next();
 };
+
+export const changePasswordController = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    console.log("CHANGE PASSWORD BODY:", req.body);
+    console.log("HEADERS:", req.headers.authorization);
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json("All fields are required");
+    }
+
+    if (!req.headers.authorization) {
+      return res.status(401).json("No token provided");
+    }
+
+    const token = req.headers.authorization.split(" ")[1];
+    const decoded = jwt.verify(token, "abcd");
+
+    const user = await User.findOne({
+      where: { username: decoded.username },
+    });
+    if (!user) {
+      return res.status(404).json("user not found");
+    }
+
+    const isMatch = await bcryptjs.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(401).json("Current password incorrect");
+    }
+
+    const hashed = await bcryptjs.hash(newPassword, 10);
+    await user.update({ password: hashed });
+
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      sameSite: "strict",
+      secure: false,
+    });
+
+    return res.status(200).json({
+      message: "Password updated successfully",
+      logout: true,
+    });
+  } catch (err) {
+    return res.status(500).json("internal server error");
+  }
+};

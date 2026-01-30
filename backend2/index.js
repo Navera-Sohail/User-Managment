@@ -9,6 +9,7 @@ import { DBconnection } from "./db/dbconnection.js";
 dotenv.config();
 
 const app = express();
+
 app.use(express.json());
 app.use(cookieParser());
 
