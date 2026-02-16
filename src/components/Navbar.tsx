@@ -1,54 +1,74 @@
-// import Link from "next/link";
-// import { Button } from "./ui/button";
-// export default function Navbar() {
-//   return (
-//     <nav className="sticky top-0 w-full border-b-5 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 z-50">
-//       <div className="max-w-7xl mx-auto px-4">
-//         <div className="flex items-center">
-//           <Link href="/">👩‍🎓mentora</Link>
-//         </div>
-//         <div className="hidden md:flex items-center space-x-4">
-//           <Button
-//             variant="ghost"
-//             className="flex items-center gap-2 "
-//             asChild
-//           ></Button>
-//           <Button>Home</Button>
-//           <Button>signin</Button>
-//           <Button>signup</Button>
-//         </div>
-//       </div>
-//     </nav>
-//   );
-// }
-
 "use client";
-import ThemeToggle from "./ThemeToggle";
 
-export default function Navbar({ onAuthClick }: any) {
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useTheme } from "@/context/ThemeContext";
+
+export default function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { toggleTheme } = useTheme();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    setIsLoggedIn(!!localStorage.getItem("accessToken"));
+  }, [pathname]);
+
+  if (pathname === "/auth" || pathname === "/login") {
+    return null;
+  }
+
+  const isDashboard = pathname.startsWith("/dashboard");
+
   return (
-    <nav className="flex items-center justify-between px-6 py-4 border-b bg-background/80 backdrop-blur fixed w-full z-50">
-      <div className="flex items-center gap-2">
-        <img src="/mentora-logo.svg" className="h-8" />
-        <span className="font-bold text-xl">Mentora</span>
-      </div>
+    <nav className="flex justify-between items-center px-8 py-4 shadow bg-white dark:bg-gray-900">
+      {/* Logo */}
+      <h1
+        className="text-2xl font-bold text-blue-600 cursor-pointer"
+        onClick={() => router.push("/")}
+      >
+        Mentora
+      </h1>
 
-      <div className="hidden md:flex items-center gap-6">
-        <a className="hover:text-primary">Home</a>
-        <a className="hover:text-primary">Courses</a>
-        <button
-          onClick={() => onAuthClick("signin")}
-          className="px-4 py-2 rounded-lg border"
-        >
-          Sign In
+      {/* RIGHT SIDE */}
+      <div className="flex gap-6 items-center">
+        {/* HOME NAVBAR */}
+        {!isLoggedIn && (
+          <>
+            <Link
+              href="/auth"
+              className="px-4 py-2 bg-blue-600 text-white rounded"
+            >
+              Sign In
+            </Link>
+          </>
+        )}
+
+        {/* DASHBOARD NAVBAR */}
+        {isLoggedIn && (
+          <>
+            <Link href="/" className="text-gray-500">
+              Home
+            </Link>
+            <Link href="/" className="text-gray-500">
+              Courses
+            </Link>
+            {!isDashboard && (
+              <Link href="/dashboard" className="text-gray-500">
+                Dashboard
+              </Link>
+            )}
+            <Link href="/dashboard/settings" className="text-gray-500">
+              Settings
+            </Link>
+          </>
+        )}
+
+        {/* THEME BUTTON */}
+        <button onClick={toggleTheme} className="text-xl">
+          🌙
         </button>
-        <button
-          onClick={() => onAuthClick("signup")}
-          className="px-4 py-2 rounded-lg bg-primary text-white"
-        >
-          Sign Up
-        </button>
-        <ThemeToggle />
       </div>
     </nav>
   );
