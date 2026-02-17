@@ -20,7 +20,7 @@ app.use(
   }),
 );
 
-app.use("/api", router);
+app.use("/api/auth", router);
 
 const port = 5000;
 

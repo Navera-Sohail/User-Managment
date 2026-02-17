@@ -2,6 +2,8 @@ import { generateAccesstoken, generateRefreshtoken } from "../auth/auth.js";
 import { User } from "../db/dbconnection.js";
 import bcryptjs from "bcryptjs";
 import jwt from "jsonwebtoken";
+import nodemailer from "nodemailer";
+import crypto from "crypto";
 export const RegisterController = async (req, res) => {
   console.log(req.body);
   console.log("BODY:", req.body);
@@ -162,4 +164,73 @@ export const changePasswordController = async (req, res) => {
   } catch (err) {
     return res.status(500).json("internal server error");
   }
+};
+
+export const forgetPasswordController = async (req, res) => {
+  const { email } = req.body;
+
+  const user = await User.findOne({ where: { email } });
+
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
+
+  const resetToken = crypto.randomBytes(32).toString("hex");
+  const expiry = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+
+  user.reset_token = resetToken;
+  user.reset_token_expiry = expiry;
+  await user.save();
+
+  const resetLink = `http://localhost:3000/reset-password/${resetToken}`;
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: "yourgmail@gmail.com",
+      pass: "your_app_password",
+    },
+  });
+
+  await transporter.sendMail({
+    from: "yourgmail@gmail.com",
+    to: email,
+    subject: "Reset Password",
+    html: `
+    <h3>Reset Your Password</h3>
+    <p>Click the link below:</p>
+    <a href="${resetLink}">${resetLink}</a>
+  `,
+  });
+  console.log("Reset link:", resetLink);
+
+  res.json({ message: "Reset link sent to email" });
+};
+
+export const resetPasswordController = async (req, res) => {
+  const { token, newPassword } = req.body;
+
+  const user = await User.findOne({
+    where: {
+      reset_token: token,
+    },
+  });
+
+  if (!user) {
+    return res.status(400).json({ message: "Invalid token" });
+  }
+
+  if (user.reset_token_expiry < new Date()) {
+    return res.status(400).json({ message: "Token expired" });
+  }
+
+  const hashedPassword = await bcryptjs.hash(newPassword, 10);
+
+  user.password = hashedPassword;
+  user.reset_token = null;
+  user.reset_token_expiry = null;
+
+  await user.save();
+
+  res.json({ message: "Password updated successfully" });
 };
